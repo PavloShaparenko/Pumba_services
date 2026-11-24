@@ -1,6 +1,6 @@
 class AppError extends Error {
-    status: number;
-    code: string;
+    readonly status: number;
+    readonly code: string;
 
     constructor(status: number, code: string, message: string) {
         super(message);

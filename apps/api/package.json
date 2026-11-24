@@ -5,7 +5,8 @@
         "migrate:create": "node-pg-migrate create",
         "migrate": "node-pg-migrate",
         "migrate:down": "node-pg-migrate down",
-        "dev": "tsx watch src/server.ts"
+        "dev": "tsx watch src/server.ts",
+        "typecheck": "tsc --noEmit"
     },
     "keywords": [],
     "author": "",

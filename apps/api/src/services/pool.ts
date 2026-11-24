@@ -7,6 +7,14 @@ const pool = new Pool({
     database: env.DB_NAME,
     user: env.DB_USER,
     password: env.DB_PASSWORD,
+
+    max: 10,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 5000,
+});
+
+pool.on("error", (err) => {
+    console.error("Unexpected error on PostgreSQL", err);
 });
 
 export default pool;
