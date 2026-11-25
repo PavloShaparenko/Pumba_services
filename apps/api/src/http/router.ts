@@ -6,8 +6,8 @@ import { categoriesHandler } from "./handlers/categories";
 import type { RouteHandler } from "./types";
 
 const routes = new Map<string, RouteHandler>([
-    ["GET /health", healthHandler],
-    ["GET /api/categories", categoriesHandler],
+    ["GET /healthz", healthHandler],
+    ["GET /api/v1/categories", categoriesHandler],
 ]);
 
 export function findRoute(method: string, pathname: string): RouteHandler {

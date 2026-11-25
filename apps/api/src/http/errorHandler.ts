@@ -15,15 +15,9 @@ export function handleHttpError(
         status = error.status;
         code = error.code;
         message = error.message;
-
-        if (status >= 500) {
-            console.error(`[${requestId}]`, error);
-        } else {
-            console.warn(`[${requestId}] ${code}: ${message}`);
-        }
-    } else {
-        console.error(`[${requestId}] Unhandled error:`, error);
     }
+
+    console.error(`[${requestId}]`, error);
 
     if (res.headersSent) {
         res.destroy();

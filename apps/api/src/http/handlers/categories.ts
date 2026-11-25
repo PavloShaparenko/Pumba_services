@@ -1,11 +1,13 @@
-import { getActiveCategories } from "../../db/categories";
+import { listCategories } from "../../services/categoryService";
 import type { RouteHandler } from "../types";
 
 export const categoriesHandler: RouteHandler = async () => {
-    const categories = await getActiveCategories();
+    const categories = await listCategories();
 
     return {
         statusCode: 200,
-        body: categories,
+        body: {
+            items: categories,
+        },
     };
 };

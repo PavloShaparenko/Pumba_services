@@ -1,6 +1,6 @@
 import "dotenv/config";
 
-const readReqquired = (name: string) => {
+const readRequired = (name: string) => {
     const value = process.env[name];
 
     if (!value || value.trim() === "") {
@@ -50,9 +50,9 @@ const env = {
 
     DB_HOST: process.env.DB_HOST || "localhost",
     DB_PORT: readPort("DB_PORT", 5432),
-    DB_NAME: readReqquired("DB_NAME"),
-    DB_USER: readReqquired("DB_USER"),
-    DB_PASSWORD: readReqquired("DB_PASSWORD"),
+    DB_NAME: readRequired("DB_NAME"),
+    DB_USER: readRequired("DB_USER"),
+    DB_PASSWORD: readRequired("DB_PASSWORD"),
 };
 
 if (!env.DB_NAME || !env.DB_USER || !env.DB_PASSWORD) {

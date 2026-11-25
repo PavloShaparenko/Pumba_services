@@ -14,17 +14,6 @@ async function startServer(): Promise<void> {
         // Создаём HTTP-сервер
         const server = createHttpServer();
 
-        // Обработка ошибок HTTP-сервера
-        server.on("error", (error) => {
-            console.error("HTTP server error:", error);
-
-            process.exitCode = 1;
-
-            void pool.end().catch((dbError) => {
-                console.error("Error closing PostgreSQL pool:", dbError);
-            });
-        });
-
         // Graceful shutdown
         let shuttingDown = false;
 
@@ -60,6 +49,12 @@ async function startServer(): Promise<void> {
 
         process.once("SIGINT", () => shutdown("SIGINT"));
         process.once("SIGTERM", () => shutdown("SIGTERM"));
+
+        server.on("error", (error) => {
+            console.error("HTTP server error:", error);
+            process.exitCode = 1;
+            void shutdown("SERVER_ERROR");
+        });
 
         // Запускаем сервер
         server.listen(env.PORT, () => {

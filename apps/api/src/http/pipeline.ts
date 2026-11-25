@@ -34,15 +34,15 @@ export async function handleRequest(
 
     res.setHeader("X-Request-Id", requestId);
 
+    const startedAt = Date.now();
+
     try {
-        // 1. CORS
         const corsHandled = applyCors(req, res);
 
         if (corsHandled) {
             return;
         }
 
-        // 2. Parse URL
         let url: URL;
 
         try {
@@ -51,22 +51,22 @@ export async function handleRequest(
             throw new AppError(400, "INVALID_URL", "Invalid request URL");
         }
 
-        // 3. Router
         const method = req.method ?? "";
 
         const handler = findRoute(method, url.pathname);
 
-        // 4. Handler
         const response = await handler({
             req,
             url,
             requestId,
         });
 
-        // 5. HTTP response
         sendJson(res, response);
     } catch (error) {
-        // 6. Error handler
         handleHttpError(error, res, requestId);
+    } finally {
+        console.log(
+            `[${requestId}] ${req.method} ${req.url} - ${res.statusCode} - ${Date.now() - startedAt}ms`,
+        );
     }
 }

@@ -1,13 +1,13 @@
 import pool from "../services/pool";
 
-interface CateryRow {
+export interface Category {
     id: number;
     name: string;
     slug: string;
     sort_order: number;
 }
-export async function getActiveCategories(): Promise<CateryRow[]> {
-    const result = await pool.query<CateryRow>(`
+export async function getActiveCategories(): Promise<Category[]> {
+    const result = await pool.query<Category>(`
         SELECT id,
         name,
         slug,
