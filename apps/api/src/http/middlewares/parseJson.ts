@@ -1,19 +1,16 @@
 import type { IncomingMessage } from "node:http";
 
-import AppError from "../errors/AppError";
+import AppError from "../../errors/AppError";
 
-const MAX_BODY_SIZE = 1024 * 1024; // 1 MB
+const MAX_BODY_SIZE = 16 * 1024;
 
-export async function parseJson(
-    req: IncomingMessage,
-    maxBytes = MAX_BODY_SIZE,
-): Promise<unknown> {
-    const contentType = req.headers["content-type"];
+export async function parseJson(req: IncomingMessage): Promise<unknown> {
+    const contentType = req.headers["content-type"]
+        ?.split(";")[0]
+        .trim()
+        .toLowerCase();
 
-    if (
-        !contentType ||
-        !/^application\/(?:[a-z0-9.+-]+\+)?json(?:\s*;|$)/i.test(contentType)
-    ) {
+    if (contentType !== "application/json" && !contentType?.endsWith("+json")) {
         throw new AppError(
             415,
             "UNSUPPORTED_MEDIA_TYPE",
@@ -31,7 +28,7 @@ export async function parseJson(
 
         totalSize += buffer.length;
 
-        if (totalSize > maxBytes) {
+        if (totalSize > MAX_BODY_SIZE) {
             exceeded = true;
             chunks.length = 0;
             continue;
@@ -51,13 +48,11 @@ export async function parseJson(
     }
 
     if (totalSize === 0) {
-        return undefined;
+        throw new AppError(400, "INVALID_JSON", "Request body is required");
     }
 
-    const rawBody = Buffer.concat(chunks).toString("utf-8");
-
     try {
-        return JSON.parse(rawBody);
+        return JSON.parse(Buffer.concat(chunks).toString("utf-8"));
     } catch {
         throw new AppError(400, "INVALID_JSON", "Invalid JSON body");
     }

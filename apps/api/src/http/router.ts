@@ -3,21 +3,41 @@ import AppError from "../errors/AppError";
 import { healthHandler } from "./handlers/health";
 import { categoriesHandler } from "./handlers/categories";
 
-import type { RouteHandler } from "./types";
+import { authRoutes } from "./routes/auth";
+import { meRoutes } from "./routes/me";
 
-const routes = new Map<string, RouteHandler>([
-    ["GET /healthz", healthHandler],
-    ["GET /api/v1/categories", categoriesHandler],
-]);
+import type { RouteDefinition } from "./types";
 
-export function findRoute(method: string, pathname: string): RouteHandler {
+const routes = new Map<string, RouteDefinition>();
+
+// Health
+routes.set("GET /healthz", {
+    handler: healthHandler,
+});
+
+// Categories
+routes.set("GET /api/v1/categories", {
+    handler: categoriesHandler,
+});
+
+// Auth
+for (const [key, route] of authRoutes) {
+    routes.set(key, route);
+}
+
+// Me
+for (const [key, route] of meRoutes) {
+    routes.set(key, route);
+}
+
+export function findRoute(method: string, pathname: string): RouteDefinition {
     const key = `${method.toUpperCase()} ${pathname}`;
 
-    const handler = routes.get(key);
+    const route = routes.get(key);
 
-    if (!handler) {
+    if (!route) {
         throw new AppError(404, "NOT_FOUND", "Route not found");
     }
 
-    return handler;
+    return route;
 }

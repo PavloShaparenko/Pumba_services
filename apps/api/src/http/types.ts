@@ -1,16 +1,27 @@
 import type { IncomingMessage } from "node:http";
-
+import type { PublicUser } from "../db/users";
 export interface HttpContext {
     req: IncomingMessage;
     url: URL;
     requestId: string;
+    body?: unknown;
+
+    user?: PublicUser;
 }
 
 export interface HttpResponse {
     statusCode?: number;
-    body: unknown;
+    body?: unknown;
     headers?: Record<string, string>;
 }
 export type RouteHandler = (
     context: HttpContext,
 ) => Promise<HttpResponse> | HttpResponse;
+
+export interface RouteDefinition {
+    handler: RouteHandler;
+
+    parseJson?: boolean;
+
+    authRequired?: boolean;
+}

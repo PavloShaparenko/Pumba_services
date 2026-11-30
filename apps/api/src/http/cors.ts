@@ -9,10 +9,12 @@ export function applyCors(req: IncomingMessage, res: ServerResponse): boolean {
         res.setHeader("Vary", "Origin");
     }
 
-    if (origin && origin === env.CORS_ORIGIN) {
+    if (origin === env.CORS_ORIGIN) {
         res.setHeader("Access-Control-Allow-Origin", env.CORS_ORIGIN);
 
-        res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+        res.setHeader("Access-Control-Allow-Credentials", "true");
+
+        res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
 
         res.setHeader(
             "Access-Control-Allow-Headers",
