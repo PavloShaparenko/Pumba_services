@@ -6,11 +6,12 @@ import { verifyAccessToken } from "../../domain/tokens";
 
 import { getActiveUserById } from "../../services/authService";
 
-export async function authRequired(context: HttpContext): Promise<void> {
+export async function authOptional(context: HttpContext): Promise<void> {
     const authorization = context.req.headers.authorization;
 
+    // Guest request.
     if (!authorization) {
-        throw new AppError(401, "UNAUTHORIZED", "Access token is required");
+        return;
     }
 
     const match = authorization.match(/^Bearer\s+(.+)$/i);
@@ -38,4 +39,12 @@ export async function authRequired(context: HttpContext): Promise<void> {
     }
 
     context.user = user;
+}
+
+export async function authRequired(context: HttpContext): Promise<void> {
+    await authOptional(context);
+
+    if (!context.user) {
+        throw new AppError(401, "UNAUTHORIZED", "Authentication required");
+    }
 }

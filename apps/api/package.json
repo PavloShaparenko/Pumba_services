@@ -5,6 +5,7 @@
         "migrate:create": "node-pg-migrate create",
         "migrate": "node-pg-migrate",
         "migrate:down": "node-pg-migrate down",
+        "db:seed": "tsx src/scripts/seedCatalog.ts",
         "dev": "tsx watch src/server.ts",
         "typecheck": "tsc --noEmit"
     },

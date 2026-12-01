@@ -4,7 +4,6 @@ import env from "../config/env";
 
 export function applyCors(req: IncomingMessage, res: ServerResponse): boolean {
     const origin = req.headers.origin;
-
     if (origin) {
         res.setHeader("Vary", "Origin");
     }
@@ -14,7 +13,10 @@ export function applyCors(req: IncomingMessage, res: ServerResponse): boolean {
 
         res.setHeader("Access-Control-Allow-Credentials", "true");
 
-        res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+        res.setHeader(
+            "Access-Control-Allow-Methods",
+            "GET, POST, PATCH, DELETE, OPTIONS",
+        );
 
         res.setHeader(
             "Access-Control-Allow-Headers",

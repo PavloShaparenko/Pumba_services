@@ -1,0 +1,415 @@
+import { createHash, randomUUID } from "node:crypto";
+
+import type { PoolClient } from "pg";
+
+import pool from "./pool";
+
+import AppError from "../errors/AppError";
+
+import {
+    deleteExpiredGuestCartDb,
+    findGuestCartDb,
+    findGuestCartForUpdateDb,
+    createGuestCartDb,
+    getOrCreateUserCartDb,
+    getCartItemsDb,
+    findVariantForUpdateDb,
+    findCartItemByVariantForUpdateDb,
+    findCartItemForUpdateDb,
+    upsertCartItemDb,
+    updateCartItemQtyDb,
+    deleteCartItemDb,
+    mergeCartItemsDb,
+    deleteCartDb,
+} from "../db/carts";
+
+const CART_TTL_DAYS = 30;
+const MAX_CART_QTY = 99;
+
+const UUID_REGEX =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export interface CartItem {
+    id: number;
+    variantId: number;
+    productName: string;
+    slug: string;
+    sku: string;
+    price: number;
+    qty: number;
+    stock: number;
+    imageUrl: string | null;
+}
+
+export interface GuestCartSession {
+    token: string;
+    expiresAt: Date;
+}
+
+export interface CartResult {
+    items: CartItem[];
+    guestSession?: GuestCartSession;
+}
+
+interface CartResolution {
+    cartId: number;
+    guestSession?: GuestCartSession;
+}
+
+function hashGuestToken(token: string): string {
+    return createHash("sha256").update(token).digest("hex");
+}
+
+function isValidGuestToken(token: string | null): token is string {
+    return Boolean(token && UUID_REGEX.test(token));
+}
+
+function createGuestExpiry(): Date {
+    return new Date(Date.now() + CART_TTL_DAYS * 24 * 60 * 60 * 1000);
+}
+
+function validationError(): never {
+    throw new AppError(422, "VALIDATION_ERROR", "Invalid cart data");
+}
+
+function validatePositiveInteger(
+    value: unknown,
+    max = Number.MAX_SAFE_INTEGER,
+): number {
+    if (
+        typeof value !== "number" ||
+        !Number.isSafeInteger(value) ||
+        value < 1 ||
+        value > max
+    ) {
+        return validationError();
+    }
+
+    return value;
+}
+
+function validateCartBody(body: unknown): { variantId: number; qty: number } {
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+        return validationError();
+    }
+
+    const input = body as Record<string, unknown>;
+
+    return {
+        variantId: validatePositiveInteger(input.variantId),
+        qty: validatePositiveInteger(input.qty, MAX_CART_QTY),
+    };
+}
+
+function validatePatchBody(body: unknown): { qty: number } {
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+        return validationError();
+    }
+
+    const input = body as Record<string, unknown>;
+
+    if (
+        typeof input.qty !== "number" ||
+        !Number.isInteger(input.qty) ||
+        input.qty < 0 ||
+        input.qty > MAX_CART_QTY
+    ) {
+        return validationError();
+    }
+
+    return { qty: input.qty };
+}
+
+function validateCartItemId(value: string): number {
+    if (!/^\d+$/.test(value)) {
+        return validationError();
+    }
+
+    return validatePositiveInteger(Number(value));
+}
+
+async function inTransaction<T>(
+    callback: (client: PoolClient) => Promise<T>,
+): Promise<T> {
+    const client = await pool.connect();
+
+    let transactionOpen = false;
+
+    try {
+        await client.query("BEGIN");
+        transactionOpen = true;
+
+        const result = await callback(client);
+
+        await client.query("COMMIT");
+        transactionOpen = false;
+
+        return result;
+    } catch (error) {
+        if (transactionOpen) {
+            await client.query("ROLLBACK").catch((rollbackError) => {
+                console.error(
+                    "Cart transaction rollback failed:",
+                    rollbackError,
+                );
+            });
+        }
+
+        throw error;
+    } finally {
+        client.release();
+    }
+}
+
+// =========================================
+// RESOLVE CART
+// =========================================
+
+async function resolveCart(
+    userId: number | null,
+    guestToken: string | null,
+): Promise<CartResolution> {
+    // Registered user.
+
+    if (userId !== null) {
+        const cartId = await getOrCreateUserCartDb(pool, userId);
+
+        return { cartId };
+    }
+
+    // Guest.
+
+    const token = isValidGuestToken(guestToken) ? guestToken : randomUUID();
+
+    const tokenHash = hashGuestToken(token);
+
+    await deleteExpiredGuestCartDb(pool, tokenHash);
+
+    const existingCart = await findGuestCartDb(pool, tokenHash);
+
+    if (existingCart) {
+        return {
+            cartId: existingCart.id,
+        };
+    }
+
+    const expiresAt = createGuestExpiry();
+
+    const cartId = await createGuestCartDb(pool, tokenHash, expiresAt);
+
+    return {
+        cartId,
+
+        guestSession: {
+            token,
+            expiresAt,
+        },
+    };
+}
+
+// =========================================
+// FORMAT RESPONSE
+// =========================================
+
+async function loadCartItems(cartId: number): Promise<CartItem[]> {
+    const rows = await getCartItemsDb(pool, cartId);
+
+    return rows.map((row) => ({
+        id: row.id,
+        variantId: row.variant_id,
+        productName: row.product_name,
+        slug: row.slug,
+        sku: row.sku,
+        price: Number(row.price),
+        qty: row.qty,
+        stock: row.stock,
+        imageUrl: row.image_url,
+    }));
+}
+
+// =========================================
+// GET CART
+// =========================================
+
+export async function getCart(
+    userId: number | null,
+    guestToken: string | null,
+): Promise<CartResult> {
+    const cart = await resolveCart(userId, guestToken);
+
+    const items = await loadCartItems(cart.cartId);
+
+    return {
+        items,
+        guestSession: cart.guestSession,
+    };
+}
+
+// =========================================
+// ADD ITEM
+// =========================================
+
+export async function addCartItem(
+    userId: number | null,
+    guestToken: string | null,
+    body: unknown,
+): Promise<CartResult> {
+    const input = validateCartBody(body);
+
+    const cart = await resolveCart(userId, guestToken);
+
+    await inTransaction(async (client) => {
+        // Lock variant to prevent concurrent changes
+        // to the same cart quantity.
+
+        const variant = await findVariantForUpdateDb(client, input.variantId);
+
+        if (!variant) {
+            throw new AppError(
+                404,
+                "VARIANT_NOT_FOUND",
+                "Product variant not found",
+            );
+        }
+
+        if (variant.status !== "active") {
+            throw new AppError(
+                409,
+                "PRODUCT_NOT_ACTIVE",
+                "Product is not active",
+            );
+        }
+
+        const existing = await findCartItemByVariantForUpdateDb(
+            client,
+            cart.cartId,
+            input.variantId,
+        );
+
+        const nextQty = (existing?.qty ?? 0) + input.qty;
+
+        if (nextQty > variant.stock) {
+            throw new AppError(422, "STOCK_INSUFFICIENT", "Not enough stock");
+        }
+
+        await upsertCartItemDb(client, cart.cartId, input.variantId, nextQty);
+    });
+
+    return {
+        items: await loadCartItems(cart.cartId),
+        guestSession: cart.guestSession,
+    };
+}
+
+// =========================================
+// UPDATE ITEM
+// =========================================
+
+export async function updateCartItem(
+    userId: number | null,
+    guestToken: string | null,
+    rawItemId: string,
+    body: unknown,
+): Promise<CartResult> {
+    const itemId = validateCartItemId(rawItemId);
+    const input = validatePatchBody(body);
+
+    const cart = await resolveCart(userId, guestToken);
+
+    await inTransaction(async (client) => {
+        const item = await findCartItemForUpdateDb(client, cart.cartId, itemId);
+
+        if (!item) {
+            throw new AppError(
+                404,
+                "CART_ITEM_NOT_FOUND",
+                "Cart item not found",
+            );
+        }
+
+        if (input.qty === 0) {
+            await deleteCartItemDb(client, cart.cartId, itemId);
+
+            return;
+        }
+
+        if (item.status !== "active") {
+            throw new AppError(
+                409,
+                "PRODUCT_NOT_ACTIVE",
+                "Product is not active",
+            );
+        }
+
+        if (input.qty > item.stock) {
+            throw new AppError(422, "STOCK_INSUFFICIENT", "Not enough stock");
+        }
+
+        await updateCartItemQtyDb(client, cart.cartId, itemId, input.qty);
+    });
+
+    return {
+        items: await loadCartItems(cart.cartId),
+        guestSession: cart.guestSession,
+    };
+}
+
+// =========================================
+// DELETE ITEM
+// =========================================
+
+export async function removeCartItem(
+    userId: number | null,
+    guestToken: string | null,
+    rawItemId: string,
+): Promise<CartResult> {
+    const itemId = validateCartItemId(rawItemId);
+
+    const cart = await resolveCart(userId, guestToken);
+
+    const deleted = await deleteCartItemDb(pool, cart.cartId, itemId);
+
+    if (!deleted) {
+        throw new AppError(404, "CART_ITEM_NOT_FOUND", "Cart item not found");
+    }
+
+    return {
+        items: await loadCartItems(cart.cartId),
+        guestSession: cart.guestSession,
+    };
+}
+
+// =========================================
+// MERGE GUEST CART INTO USER CART
+// =========================================
+
+export async function mergeGuestCartIntoUser(
+    userId: number,
+    rawGuestToken: string | null,
+): Promise<void> {
+    if (!isValidGuestToken(rawGuestToken)) {
+        return;
+    }
+
+    const tokenHash = hashGuestToken(rawGuestToken);
+
+    await inTransaction(async (client) => {
+        const guestCart = await findGuestCartForUpdateDb(client, tokenHash);
+
+        if (!guestCart) {
+            return;
+        }
+
+        const userCartId = await getOrCreateUserCartDb(client, userId);
+
+        // Merge items.
+        // Same variants are combined.
+        // Quantity is capped at current stock.
+
+        await mergeCartItemsDb(client, userCartId, guestCart.id);
+
+        // Delete guest cart and its old items.
+
+        await deleteCartDb(client, guestCart.id);
+    });
+}

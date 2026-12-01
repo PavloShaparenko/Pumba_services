@@ -9,7 +9,8 @@ import { findRoute } from "./router";
 import { handleHttpError } from "./errorHandler";
 
 import { parseJson } from "./middlewares/parseJson";
-import { authRequired } from "./middlewares/authRequired";
+
+import { authRequired, authOptional } from "./middlewares/authRequired";
 
 import type { HttpContext, HttpResponse } from "./types";
 
@@ -22,7 +23,6 @@ function sendJson(res: ServerResponse, response: HttpResponse): void {
         }
     }
 
-    // 204 не должен содержать тело ответа.
     if (res.statusCode === 204 || res.statusCode === 304) {
         res.end();
         return;
@@ -46,14 +46,16 @@ export async function handleRequest(
     const startedAt = Date.now();
 
     try {
-        // 1. CORS
+        // CORS
+
         const corsHandled = applyCors(req, res);
 
         if (corsHandled) {
             return;
         }
 
-        // 2. URL
+        // URL
+
         let url: URL;
 
         try {
@@ -62,32 +64,41 @@ export async function handleRequest(
             throw new AppError(400, "INVALID_URL", "Invalid request URL");
         }
 
-        // 3. Router
-        const route = findRoute(req.method ?? "", url.pathname);
+        // ROUTER
+
+        const match = findRoute(req.method ?? "", url.pathname);
+
+        const route = match.route;
 
         const context: HttpContext = {
             req,
             url,
             requestId,
+            params: match.params,
         };
 
-        // 4. JSON Middleware
+        // JSON
+
         if (route.parseJson) {
             context.body = await parseJson(req);
         }
 
-        // 5. Authentication Middleware
+        // AUTH
+
         if (route.authRequired) {
             await authRequired(context);
+        } else if (route.optionalAuth) {
+            await authOptional(context);
         }
 
-        // 6. Handler
+        // HANDLER
+
         const response = await route.handler(context);
 
-        // 7. Response
+        // RESPONSE
+
         sendJson(res, response);
     } catch (error) {
-        // 8. Error Handler
         handleHttpError(error, res, requestId);
     } finally {
         console.log(
