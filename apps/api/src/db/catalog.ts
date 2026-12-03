@@ -93,7 +93,7 @@ export async function getCategoryDefinitionDb(
         SELECT json_agg(
           json_build_object(
             'slug', ao.slug,
-            'name', ao.name
+            'name', ao.label
           )
           ORDER BY ao.sort_order, ao.id
         ) AS items
@@ -215,7 +215,8 @@ export async function getProductsDb(filters: ProductListFilters) {
           AND (
             ao.slug = ${value}
             OR pav.value_text = ${value}
-            OR pav.value_number::text = ${value}
+            OR pav.value_num::text = ${value}
+            OR pav.value_bool::text = ${value}
           )
       )
     `);
@@ -245,7 +246,8 @@ export async function getProductsDb(filters: ProductListFilters) {
             AND (
               ao.slug = ${value}
               OR vav.value_text = ${value}
-              OR vav.value_number::text = ${value}
+              OR vav.value_num::text = ${value}
+              OR vav.value_bool::text = ${value}
             )
         )
       `;
@@ -357,11 +359,8 @@ export async function getProductsDb(filters: ProductListFilters) {
         SELECT pi.url
         FROM product_images pi
 
-        WHERE pi.product_id = p.id
-          AND (
-            pi.variant_id = lv.id
-            OR pi.variant_id IS NULL
-          )
+        WHERE (pi.product_id = p.id AND pi.variant_id IS NULL)
+          OR pi.variant_id = lv.id
 
         ORDER BY
           CASE
@@ -410,6 +409,7 @@ export async function getProductDetailDb(slug: string) {
         `
       SELECT
         p.id,
+        p.category_id,
         p.slug,
         p.name,
         p.description,
@@ -461,6 +461,7 @@ export async function getProductDetailDb(slug: string) {
       FROM product_images
 
       WHERE product_id = $1
+         OR variant_id IN (SELECT id FROM product_variants WHERE product_id = $1)
 
       ORDER BY
         CASE WHEN variant_id IS NULL THEN 0 ELSE 1 END,
@@ -512,9 +513,10 @@ export async function getProductDetailDb(slug: string) {
           ao.slug AS option_slug,
 
           COALESCE(
-            ao.name,
+            ao.label,
             vav.value_text,
-            vav.value_number::text
+            vav.value_num::text,
+            vav.value_bool::text
           ) AS value
 
         FROM variant_attribute_values vav
@@ -525,15 +527,16 @@ export async function getProductDetailDb(slug: string) {
         JOIN category_attributes ca
           ON ca.attribute_id = a.id
           AND ca.is_variant = TRUE
+          AND ca.category_id = $2
 
         LEFT JOIN attribute_options ao
           ON ao.id = vav.option_id
 
-        WHERE vav.variant_id = ANY($1::integer[])
+        WHERE vav.variant_id = ANY($1::bigint[])
 
         ORDER BY a.name
       `,
-            [variantIds],
+            [variantIds, product.category_id],
         );
 
         variantAttributes = result.rows;
@@ -550,9 +553,10 @@ export async function getProductDetailDb(slug: string) {
         ao.slug AS option_slug,
 
         COALESCE(
-          ao.name,
+          ao.label,
           pav.value_text,
-          pav.value_number::text
+          pav.value_num::text,
+          pav.value_bool::text
         ) AS value
 
       FROM product_attribute_values pav
@@ -563,6 +567,7 @@ export async function getProductDetailDb(slug: string) {
       JOIN category_attributes ca
         ON ca.attribute_id = a.id
         AND ca.is_variant = FALSE
+        AND ca.category_id = $2
 
       LEFT JOIN attribute_options ao
         ON ao.id = pav.option_id
@@ -571,7 +576,7 @@ export async function getProductDetailDb(slug: string) {
 
       ORDER BY a.name
     `,
-        [product.id],
+        [product.id, product.category_id],
     );
 
     return {

@@ -1,3 +1,5 @@
-apps/api/.env
 node_modules/
 apps/api/test.http
+dist/
+.env
+.env.*

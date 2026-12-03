@@ -259,9 +259,20 @@ export async function addCartItem(
     const cart = await resolveCart(userId, guestToken);
 
     await inTransaction(async (client) => {
-        // Lock variant to prevent concurrent changes
-        // to the same cart quantity.
+        // Serialize all cart mutations with checkout on the cart row.
+        const lockedCart = await client.query(
+            `SELECT id FROM carts WHERE id = $1 FOR UPDATE`,
+            [cart.cartId],
+        );
+        if (lockedCart.rows.length === 0) {
+            throw new AppError(
+                409,
+                "CART_UNAVAILABLE",
+                "Cart is no longer available",
+            );
+        }
 
+        // Lock variant to prevent concurrent stock/quantity changes.
         const variant = await findVariantForUpdateDb(client, input.variantId);
 
         if (!variant) {
@@ -317,6 +328,18 @@ export async function updateCartItem(
     const cart = await resolveCart(userId, guestToken);
 
     await inTransaction(async (client) => {
+        const lockedCart = await client.query(
+            `SELECT id FROM carts WHERE id = $1 FOR UPDATE`,
+            [cart.cartId],
+        );
+        if (lockedCart.rows.length === 0) {
+            throw new AppError(
+                409,
+                "CART_UNAVAILABLE",
+                "Cart is no longer available",
+            );
+        }
+
         const item = await findCartItemForUpdateDb(client, cart.cartId, itemId);
 
         if (!item) {
@@ -367,11 +390,28 @@ export async function removeCartItem(
 
     const cart = await resolveCart(userId, guestToken);
 
-    const deleted = await deleteCartItemDb(pool, cart.cartId, itemId);
+    await inTransaction(async (client) => {
+        const lockedCart = await client.query(
+            `SELECT id FROM carts WHERE id = $1 FOR UPDATE`,
+            [cart.cartId],
+        );
+        if (lockedCart.rows.length === 0) {
+            throw new AppError(
+                409,
+                "CART_UNAVAILABLE",
+                "Cart is no longer available",
+            );
+        }
 
-    if (!deleted) {
-        throw new AppError(404, "CART_ITEM_NOT_FOUND", "Cart item not found");
-    }
+        const deleted = await deleteCartItemDb(client, cart.cartId, itemId);
+        if (!deleted) {
+            throw new AppError(
+                404,
+                "CART_ITEM_NOT_FOUND",
+                "Cart item not found",
+            );
+        }
+    });
 
     return {
         items: await loadCartItems(cart.cartId),
@@ -412,4 +452,38 @@ export async function mergeGuestCartIntoUser(
 
         await deleteCartDb(client, guestCart.id);
     });
+}
+
+// =========================================
+// CART LOOKUP FOR CHECKOUT (does not create an empty cart)
+// =========================================
+
+export async function findCartIdForCheckout(
+    userId: number | null,
+    guestToken: string | null,
+): Promise<number> {
+    if (userId !== null) {
+        const result = await pool.query<{ id: number | string }>(
+            `SELECT id FROM carts WHERE user_id = $1 LIMIT 1`,
+            [userId],
+        );
+
+        if (!result.rows[0]) {
+            throw new AppError(422, "CART_EMPTY", "Cart is empty");
+        }
+
+        return Number(result.rows[0].id);
+    }
+
+    if (!isValidGuestToken(guestToken)) {
+        throw new AppError(422, "CART_EMPTY", "Cart is empty");
+    }
+
+    const cart = await findGuestCartDb(pool, hashGuestToken(guestToken));
+
+    if (!cart) {
+        throw new AppError(422, "CART_EMPTY", "Cart is empty");
+    }
+
+    return Number(cart.id);
 }
