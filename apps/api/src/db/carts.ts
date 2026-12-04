@@ -3,16 +3,12 @@ import type { QueryExecutor } from "./users";
 export interface CartItemRow {
     id: number;
     variant_id: number;
-
     product_name: string;
     slug: string;
-
     sku: string;
     price: string | number;
-
     qty: number;
     stock: number;
-
     image_url: string | null;
 }
 
