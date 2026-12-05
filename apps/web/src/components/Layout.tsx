@@ -66,7 +66,7 @@ export function Layout() {
                         </>
                     ) : (
                         <>
-                            <Link to="/login">Enter</Link>
+                            <Link to="/login">Login</Link>
                             {" | "}
                             <Link to="/register">Registration</Link>
                         </>
