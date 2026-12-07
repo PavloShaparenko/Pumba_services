@@ -23,7 +23,7 @@ export function SearchPage() {
     return (
         <>
             <h1>Search: {q}</h1>
-            {!q && <p>Please enter a search query.</p>}
+            {!q && <p>Enter a search query.</p>}
             {q && (
                 <QueryState isLoading={result.isLoading} error={result.error}>
                     <p>Found: {result.data?.total ?? 0}</p>
@@ -32,9 +32,7 @@ export function SearchPage() {
                             <ProductCard key={item.id} product={item} />
                         ))}
                     </section>
-                    {result.data?.items.length === 0 && (
-                        <p>No results found.</p>
-                    )}
+                    {result.data?.items.length === 0 && <p>Nothing found.</p>}
                 </QueryState>
             )}
         </>

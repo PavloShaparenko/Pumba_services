@@ -73,7 +73,7 @@ export function CatalogPage() {
             <h1>Catalog</h1>
             <form onSubmit={applyFilters}>
                 <label>
-                    category{" "}
+                    Category{" "}
                     <select
                         value={category}
                         onChange={(event) => setCategory(event.target.value)}
@@ -101,7 +101,7 @@ export function CatalogPage() {
                     </select>
                 </label>{" "}
                 <label>
-                    Price from{" "}
+                    Min price{" "}
                     <input
                         type="number"
                         min="0"
@@ -111,7 +111,7 @@ export function CatalogPage() {
                     />
                 </label>{" "}
                 <label>
-                    Price to{" "}
+                    Max price{" "}
                     <input
                         type="number"
                         min="0"
@@ -121,28 +121,28 @@ export function CatalogPage() {
                     />
                 </label>{" "}
                 <label>
-                    availability{" "}
+                    Stock{" "}
                     <select
                         value={inStock}
                         onChange={(event) => setInStock(event.target.value)}
                     >
-                        <option value="">All</option>
-                        <option value="1">Available</option>
-                        <option value="0">Not available</option>
+                        <option value="">Any</option>
+                        <option value="1">In stock</option>
+                        <option value="0">Out of stock</option>
                     </select>
                 </label>{" "}
                 <label>
-                    Sort{" "}
+                    Sort by{" "}
                     <select
                         value={sort}
                         onChange={(event) => setSort(event.target.value)}
                     >
                         <option value="new">Newest first</option>
-                        <option value="price_asc">Cheapest first </option>
-                        <option value="price_desc">Expensive first</option>
+                        <option value="price_asc">Price: Low to high</option>
+                        <option value="price_desc">Price: High to low</option>
                     </select>
                 </label>{" "}
-                <button type="submit">Use</button>
+                <button type="submit">Apply</button>
             </form>
             <QueryState isLoading={products.isLoading} error={products.error}>
                 <p>Found: {products.data?.total ?? 0}</p>
@@ -151,9 +151,7 @@ export function CatalogPage() {
                         <ProductCard key={product.id} product={product} />
                     ))}
                 </section>
-                {products.data?.items.length === 0 && (
-                    <p>Products not found :(</p>
-                )}
+                {products.data?.items.length === 0 && <p>No products found.</p>}
                 <p>
                     <button
                         type="button"

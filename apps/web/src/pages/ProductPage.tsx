@@ -22,7 +22,7 @@ export function ProductPage() {
         mutationFn: (variantId: number) =>
             api.post<CartResponse>("/cart/items", { variantId, qty: 1 }),
         onSuccess: async () => {
-            setMessage("Product added to cart!");
+            setMessage("Товар добавлен в корзину.");
             await queryClient.invalidateQueries({ queryKey: ["cart"] });
         },
         onError: (error: Error) => setMessage(error.message),
@@ -49,7 +49,7 @@ export function ProductPage() {
                         />
                     )}
                     <p>{item.description}</p>
-                    <h2>Characteristics</h2>
+                    <h2>Specifications</h2>
                     <ul>
                         {item.attributes.map((attribute) => (
                             <li key={attribute.slug}>
@@ -68,8 +68,8 @@ export function ProductPage() {
                             <option key={variant.id} value={variant.id}>
                                 {variant.sku} — {formatPrice(variant.price)} —{" "}
                                 {variant.stock > 0
-                                    ? `stock ${variant.stock}`
-                                    : "not in stock"}
+                                    ? `${variant.stock} in stock`
+                                    : "out of stock"}
                             </option>
                         ))}
                     </select>
@@ -95,7 +95,7 @@ export function ProductPage() {
                             >
                                 {addToCart.isPending
                                     ? "Adding..."
-                                    : "Add to Cart"}
+                                    : "Add to cart"}
                             </button>
                         </>
                     )}

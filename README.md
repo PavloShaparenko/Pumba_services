@@ -72,23 +72,16 @@ psql -d electro_shop -f seeds/seed_catalog.sql
 
 ## Run
 
-Start the API:
+After configuring `apps/api/.env` and starting PostgreSQL, run both the API and web application from the project root:
 
 ```powershell
-cd apps/api
 npm run dev
 ```
 
-The API listens on `http://localhost:3000` by default.
-
-In a second terminal, start the web application:
-
-```powershell
-cd apps/web
-npm run dev
-```
+This starts both development servers in one terminal. Press `Ctrl+C` to stop them.
 
 The frontend is available at `http://localhost:5173`.
+The API listens on `http://localhost:3000` by default.
 
 API base URL: `http://localhost:3000/api/v1`
 

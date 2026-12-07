@@ -10,7 +10,6 @@ export function HomePage() {
         queryKey: ["categories"],
         queryFn: () => api.get<{ items: Category[] }>("/categories"),
     });
-
     const products = useQuery({
         queryKey: ["home-products"],
         queryFn: () =>
@@ -21,8 +20,8 @@ export function HomePage() {
 
     return (
         <>
-            <h1> Web shop of electronics </h1>
-            <h2>Catregories</h2>
+            <h1>Electronics Online Store</h1>
+            <h2>Categories</h2>
             <QueryState
                 isLoading={categories.isLoading}
                 error={categories.error}
@@ -37,7 +36,7 @@ export function HomePage() {
                     ))}
                 </ul>
             </QueryState>
-            <h2>New products</h2>
+            <h2>New Arrivals</h2>
             <QueryState isLoading={products.isLoading} error={products.error}>
                 <section>
                     {products.data?.items.map((product) => (
