@@ -11,6 +11,7 @@ export function HomePage() {
         queryFn: () => api.get<{ items: Category[] }>("/categories"),
     });
     const products = useQuery({
+        //useQuery is a hook that allows to fetch data from the API and cache it
         queryKey: ["home-products"],
         queryFn: () =>
             api.get<ProductListResponse>(
@@ -22,7 +23,7 @@ export function HomePage() {
         <>
             <h1>Electronics Online Store</h1>
             <h2>Categories</h2>
-            <QueryState
+            <QueryState //querystate can automatically handle loading and error states
                 isLoading={categories.isLoading}
                 error={categories.error}
             >
