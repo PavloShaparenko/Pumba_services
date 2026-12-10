@@ -8,7 +8,12 @@ import {
     useState,
     type ReactNode,
 } from "react";
-import { api, restoreSession, setAccessToken } from "../api/client";
+import {
+    api,
+    restoreSession,
+    setAccessToken,
+    subscribeToSessionExpiration,
+} from "../api/client";
 import type { AuthResponse, User } from "../types/api";
 
 interface AuthContextValue {
@@ -30,6 +35,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const queryClient = useQueryClient();
     const [user, setUser] = useState<User | null>(null);
     const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(
+        () =>
+            subscribeToSessionExpiration(() => {
+                setUser(null);
+                queryClient.clear();
+            }),
+        [queryClient],
+    );
 
     const applyAuth = useCallback(
         (result: AuthResponse) => {

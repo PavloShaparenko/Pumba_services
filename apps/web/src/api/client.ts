@@ -6,9 +6,19 @@ const API_BASE = (
 
 let accessToken: string | null = null; //after f5 is null. token is not stored in local storage.(XSS-atack)
 let refreshPromise: Promise<AuthResponse | null> | null = null;
+let sessionExpiredHandler: (() => void) | null = null;
 
 export function setAccessToken(token: string | null): void {
     accessToken = token;
+}
+
+export function subscribeToSessionExpiration(
+    handler: () => void,
+): () => void {
+    sessionExpiredHandler = handler;
+    return () => {
+        if (sessionExpiredHandler === handler) sessionExpiredHandler = null;
+    };
 }
 
 export class ApiError extends Error {
@@ -50,15 +60,16 @@ async function refreshSession(): Promise<AuthResponse | null> {
                     credentials: "include",
                 });
                 if (!response.ok) {
-                    //checks only respones 200-299(NO DNS, NO internet, NO server, NO route, NO auth, NO permission, etc), 400,401,500 -normal responses
-                    setAccessToken(null);
+                    if (response.status === 401) {
+                        setAccessToken(null);
+                        sessionExpiredHandler?.();
+                    }
                     return null;
                 }
                 const result = (await response.json()) as AuthResponse;
                 setAccessToken(result.accessToken);
                 return result;
             } catch {
-                setAccessToken(null);
                 return null;
             } finally {
                 refreshPromise = null; //cleaning , so that next time refreshSession is called, a new promise is created.
