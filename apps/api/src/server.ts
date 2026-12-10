@@ -6,12 +6,12 @@ import { createHttpServer } from "./http/server";
 
 async function startServer(): Promise<void> {
     try {
-        // Проверяем PostgreSQL
+        // Checking PostgreSQL alive :)
         await pool.query("SELECT 1");
 
         console.log("PostgreSQL connected successfully");
 
-        // Создаём HTTP-сервер
+        // Creating HTTP server
         const server = createHttpServer();
 
         // Graceful shutdown
@@ -22,11 +22,12 @@ async function startServer(): Promise<void> {
                 return;
             }
 
-            shuttingDown = true;
+            shuttingDown = true; //lag to avoid multiple shutdowns.
 
             console.log(`${signal} received. Closing server...`);
 
             server.close((error) => {
+                //not process.exit() because we want server to end all processes before exiting.
                 if (error) {
                     console.error("HTTP server shutdown error:", error);
                     process.exitCode = 1;
@@ -56,7 +57,7 @@ async function startServer(): Promise<void> {
             void shutdown("SERVER_ERROR");
         });
 
-        // Запускаем сервер
+        // Starting the server
         server.listen(env.PORT, () => {
             console.log(`Server running on port ${env.PORT}`);
         });

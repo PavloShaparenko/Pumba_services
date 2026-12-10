@@ -16,6 +16,7 @@ interface RouteEntry {
     definition: RouteDefinition;
 }
 
+// Route modules use "METHOD /path" keys; split those into fields for matching.
 function convertRoutes(routes: Array<[string, RouteDefinition]>): RouteEntry[] {
     return routes.map(([key, definition]) => {
         const separator = key.indexOf(" ");
@@ -29,6 +30,7 @@ function convertRoutes(routes: Array<[string, RouteDefinition]>): RouteEntry[] {
 }
 
 const routes: RouteEntry[] = [
+    // These routes are defined here; the rest are grouped by feature in route modules.
     {
         method: "GET",
         path: "/healthz",
@@ -55,6 +57,7 @@ function matchPath(
     pattern: string,
     pathname: string,
 ): Record<string, string> | null {
+    // Matching is segment-by-segment, so /items/1 cannot match /items/1/details.
     const patternParts = pattern.split("/").filter(Boolean);
     const pathParts = pathname.split("/").filter(Boolean);
 
@@ -68,6 +71,7 @@ function matchPath(
         const patternPart = patternParts[i];
         const pathPart = pathParts[i];
 
+        // A segment starting with ":" is a parameter, such as ":id".
         if (patternPart.startsWith(":")) {
             try {
                 params[patternPart.slice(1)] = decodeURIComponent(pathPart);
@@ -88,6 +92,7 @@ function matchPath(
 
 export function findRoute(method: string, pathname: string): RouteMatch {
     for (const route of routes) {
+        // The URL path alone is not enough; the HTTP method must also match.
         if (route.method !== method.toUpperCase()) {
             continue;
         }
@@ -102,5 +107,6 @@ export function findRoute(method: string, pathname: string): RouteMatch {
         }
     }
 
+    // No method-and-path combination matched any registered route.
     throw new AppError(404, "NOT_FOUND", "Route not found");
 }

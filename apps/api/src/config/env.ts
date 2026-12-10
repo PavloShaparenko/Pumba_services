@@ -31,7 +31,7 @@ if (!["development", "production", "test"].includes(NodeEnv)) {
 }
 const corsOriginValue = process.env.CORS_ORIGIN ?? "http://localhost:5173";
 
-const corsUrl = new URL(corsOriginValue);
+const corsUrl = new URL(corsOriginValue); //checks clean orrigin with in the end or with / in the end. and also checks if it is valid url or not.
 
 if (
     !["http:", "https:"].includes(corsUrl.protocol) ||
