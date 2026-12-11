@@ -44,9 +44,7 @@ function getCookieValue(req: IncomingMessage, name: string): string | null {
     return null;
 }
 
-// =========================================
 // REFRESH COOKIE
-// =========================================
 
 export function getRefreshCookie(req: IncomingMessage): string | null {
     return getCookieValue(req, REFRESH_COOKIE_NAME);
@@ -95,9 +93,7 @@ export function clearRefreshCookie(): string {
     return parts.join("; ");
 }
 
-// =========================================
 // CART COOKIE
-// =========================================
 
 export function getCartSessionCookie(req: IncomingMessage): string | null {
     return getCookieValue(req, CART_COOKIE_NAME);
@@ -118,7 +114,7 @@ export function createCartSessionCookie(
         `${CART_COOKIE_NAME}=${encodeURIComponent(token)}`,
         "HttpOnly",
         `Path=${CART_COOKIE_PATH}`,
-        "SameSite=Lax",
+        "SameSite=Lax", //when will be deployed prod, i msut change this to strict ( because the front end will be on a different domain, so the cookie will not be sent to the API)
         `Expires=${expiresAt.toUTCString()}`,
         `Max-Age=${maxAge}`,
     ];

@@ -133,7 +133,7 @@ function validateLoginInput(input: unknown): {
 
 function toPublicUser(user: UserRecord): PublicUser {
     return {
-        id: user.id,
+        id: Number(user.id), //because the id is a bigint in the database, we need to convert it to a number
         email: user.email,
         name: user.name,
         role: user.role,

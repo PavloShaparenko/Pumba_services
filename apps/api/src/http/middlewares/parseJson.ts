@@ -24,6 +24,7 @@ export async function parseJson(req: IncomingMessage): Promise<unknown> {
     let exceeded = false;
 
     for await (const chunk of req) {
+        //because we receive infortmation in chunks as a stream
         const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
 
         totalSize += buffer.length;
