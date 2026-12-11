@@ -21,31 +21,23 @@ export async function parseJson(req: IncomingMessage): Promise<unknown> {
     const chunks: Buffer[] = [];
 
     let totalSize = 0;
-    let exceeded = false;
 
-    for await (const chunk of req) {
+    for await (const chunk of req.iterator({ destroyOnReturn: false })) {
         //because we receive infortmation in chunks as a stream
         const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
 
         totalSize += buffer.length;
 
         if (totalSize > MAX_BODY_SIZE) {
-            exceeded = true;
-            chunks.length = 0;
-            continue;
+            req.pause();
+            throw new AppError(
+                413,
+                "PAYLOAD_TOO_LARGE",
+                "Request body is too large",
+            );
         }
 
-        if (!exceeded) {
-            chunks.push(buffer);
-        }
-    }
-
-    if (exceeded) {
-        throw new AppError(
-            413,
-            "PAYLOAD_TOO_LARGE",
-            "Request body is too large",
-        );
+        chunks.push(buffer);
     }
 
     if (totalSize === 0) {

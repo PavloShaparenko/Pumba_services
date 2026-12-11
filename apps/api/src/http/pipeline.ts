@@ -107,6 +107,11 @@ export async function handleRequest(
         sendJson(res, response);
     } catch (error) {
         // Keep error formatting in one place so all routes return errors consistently.
+        if (!req.complete) {
+            req.pause();
+            res.shouldKeepAlive = false;
+        }
+
         handleHttpError(error, res, requestId);
     } finally {
         // Log even when routing or a handler fails, including the total request time.

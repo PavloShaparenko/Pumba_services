@@ -46,7 +46,15 @@ function createAuthResponse(
 const registerHandler: RouteDefinition["handler"] = async (context) => {
     const result = await register(context.body);
 
-    return createAuthResponse(result, 201);
+    const guestCartToken = getCartSessionCookie(context.req); //to remember the guest cart token from the cookie
+
+    if (guestCartToken) {
+        await mergeGuestCartIntoUser(result.user.id, guestCartToken);
+    }
+
+    const additionalCookies = guestCartToken ? [clearCartSessionCookie()] : [];
+
+    return createAuthResponse(result, 201, additionalCookies);
 };
 
 // =========================================
