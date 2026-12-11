@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
@@ -27,6 +27,15 @@ export function CatalogPage() {
     );
     const [inStock, setInStock] = useState(searchParams.get("inStock") ?? "");
     const [sort, setSort] = useState(searchParams.get("sort") ?? "new");
+
+    useEffect(() => {
+        setCategory(searchParams.get("category") ?? "");
+        setBrand(searchParams.get("brand") ?? "");
+        setMinPrice(searchParams.get("minPrice") ?? "");
+        setMaxPrice(searchParams.get("maxPrice") ?? "");
+        setInStock(searchParams.get("inStock") ?? "");
+        setSort(searchParams.get("sort") ?? "new");
+    }, [searchParams]);
 
     const products = useQuery({
         queryKey: ["products", queryString],

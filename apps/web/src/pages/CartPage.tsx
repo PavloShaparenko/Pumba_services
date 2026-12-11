@@ -14,17 +14,15 @@ export function CartPage() {
         queryFn: () => api.get<CartResponse>("/cart"),
         enabled: !isLoading,
     });
-    const refreshCart = async () =>
-        queryClient.invalidateQueries({ queryKey: ["cart"] });
     const update = useMutation({
         mutationFn: ({ id, qty }: { id: number; qty: number }) =>
             api.patch<CartResponse>(`/cart/items/${id}`, { qty }),
-        onSuccess: refreshCart,
+        onSuccess: (data) => queryClient.setQueryData(["cart"], data),
     });
     const remove = useMutation({
         mutationFn: (id: number) =>
             api.delete<CartResponse>(`/cart/items/${id}`),
-        onSuccess: refreshCart,
+        onSuccess: (data) => queryClient.setQueryData(["cart"], data),
     });
 
     if (isLoading) return <p>Checking session...</p>;
