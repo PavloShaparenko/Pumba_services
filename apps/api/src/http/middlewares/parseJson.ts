@@ -29,6 +29,7 @@ export async function parseJson(req: IncomingMessage): Promise<unknown> {
         totalSize += buffer.length;
 
         if (totalSize > MAX_BODY_SIZE) {
+            //Stop parsing the body as soon as it is bigger than the limit.
             req.pause();
             throw new AppError(
                 413,
