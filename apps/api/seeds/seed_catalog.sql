@@ -236,38 +236,38 @@ WHERE NOT EXISTS (
 
 
 -- =========================================
--- 6. NUMERIC VARIANT ATTRIBUTES
+-- 6. ENUM VARIANT ATTRIBUTES
 -- =========================================
 
-WITH seed_attributes (sku, attribute_slug, value_number) AS (
+WITH seed_attributes (sku, attribute_slug, option_slug) AS (
     VALUES
-        ('APL-IP15-128', 'storage', 128),
-        ('APL-IP15-256', 'storage', 256),
+        ('APL-IP15-128', 'storage', '128'),
+        ('APL-IP15-256', 'storage', '256'),
 
-        ('SAM-S24-128', 'storage', 128),
-        ('SAM-S24-256', 'storage', 256),
+        ('SAM-S24-128', 'storage', '128'),
+        ('SAM-S24-256', 'storage', '256'),
 
-        ('APL-MBA-M3-8-256', 'ram', 8),
-        ('APL-MBA-M3-8-256', 'storage', 256),
+        ('APL-MBA-M3-8-256', 'ram', '8'),
+        ('APL-MBA-M3-8-256', 'storage', '256'),
 
-        ('APL-MBA-M3-16-512', 'ram', 16),
-        ('APL-MBA-M3-16-512', 'storage', 512),
+        ('APL-MBA-M3-16-512', 'ram', '16'),
+        ('APL-MBA-M3-16-512', 'storage', '512'),
 
-        ('LEN-IP5-16-512', 'ram', 16),
-        ('LEN-IP5-16-512', 'storage', 512),
+        ('LEN-IP5-16-512', 'ram', '16'),
+        ('LEN-IP5-16-512', 'storage', '512'),
 
-        ('LEN-IP5-16-1024', 'ram', 16),
-        ('LEN-IP5-16-1024', 'storage', 1024)
+        ('LEN-IP5-16-1024', 'ram', '16'),
+        ('LEN-IP5-16-1024', 'storage', '1024')
 )
 INSERT INTO variant_attribute_values (
     variant_id,
     attribute_id,
-    value_num
+    option_id
 )
 SELECT
     pv.id,
     a.id,
-    sa.value_number
+    ao.id
 FROM seed_attributes sa
 JOIN product_variants pv
     ON pv.sku = sa.sku
@@ -279,12 +279,25 @@ JOIN category_attributes ca
     ON ca.category_id = p.category_id
     AND ca.attribute_id = a.id
     AND ca.is_variant = TRUE
-ON CONFLICT (variant_id, attribute_id) DO NOTHING;
+JOIN attribute_options ao
+    ON ao.attribute_id = a.id
+    AND ao.slug = sa.option_slug
+ON CONFLICT (variant_id, attribute_id) DO UPDATE SET
+    option_id = EXCLUDED.option_id,
+    value_num = NULL,
+    value_text = NULL,
+    value_bool = NULL;
 
 
 -- =========================================
--- 7. COLOR ATTRIBUTES, IF AVAILABLE
+-- 7. COLOR OPTIONS AND ATTRIBUTES
 -- =========================================
+
+INSERT INTO attribute_options (attribute_id, label, slug, sort_order)
+SELECT a.id, 'Srebrny', 'silver', 4
+FROM attributes a
+WHERE a.slug = 'color'
+ON CONFLICT (attribute_id, slug) DO NOTHING;
 
 WITH seed_colors (sku, option_slug) AS (
     VALUES
@@ -320,7 +333,11 @@ JOIN category_attributes ca
 JOIN attribute_options ao
     ON ao.attribute_id = a.id
     AND ao.slug = sc.option_slug
-ON CONFLICT (variant_id, attribute_id) DO NOTHING;
+ON CONFLICT (variant_id, attribute_id) DO UPDATE SET
+    option_id = EXCLUDED.option_id,
+    value_num = NULL,
+    value_text = NULL,
+    value_bool = NULL;
 
 
 COMMIT;

@@ -33,6 +33,10 @@ export function ProductPage() {
         item?.variants.find((variant) => variant.id === selectedId) ??
         item?.variants.find((variant) => variant.isDefault) ??
         item?.variants[0];
+    const imageUrl = selectedVariant?.imageUrl ?? item?.images[0]?.url;
+    const image = item?.images.find(
+        (productImage) => productImage.url === imageUrl,
+    );
 
     return (
         <QueryState isLoading={product.isLoading} error={product.error}>
@@ -41,10 +45,10 @@ export function ProductPage() {
                     <h1>{item.name}</h1>
                     {item.brand && <p>Brand: {item.brand.name}</p>}
                     <p>Category: {item.categorySlug}</p>
-                    {item.images[0] && (
+                    {imageUrl && (
                         <img
-                            src={item.images[0].url}
-                            alt={item.images[0].alt || item.name}
+                            src={imageUrl}
+                            alt={image?.alt || item.name}
                             width="320"
                         />
                     )}

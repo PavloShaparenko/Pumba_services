@@ -67,8 +67,10 @@ npm run migrate
 Optional: load example catalog data:
 
 ```powershell
-psql -d electro_shop -f seeds/seed_catalog.sql
+npm run db:seed
 ```
+
+Set `DATABASE_URL` in the environment or `apps/api/.env` before running the seed.
 
 ## Run
 

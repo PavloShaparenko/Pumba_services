@@ -1,6 +1,7 @@
 {
   "scripts": {
-    "dev": "concurrently -k -n API,WEB \"npm run dev --prefix apps/api\" \"npm run dev --prefix apps/web\""
+    "dev": "concurrently -k -n API,WEB \"npm run dev --prefix apps/api\" \"npm run dev --prefix apps/web\"",
+    "db:seed": "npm run db:seed --prefix apps/api"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
