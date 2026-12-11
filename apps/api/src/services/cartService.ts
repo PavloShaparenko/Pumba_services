@@ -110,9 +110,8 @@ function validatePatchBody(body: unknown): { qty: number } {
 
     if (
         typeof input.qty !== "number" ||
-        !Number.isInteger(input.qty) ||
-        input.qty < 0 ||
-        input.qty > MAX_CART_QTY
+        !Number.isSafeInteger(input.qty) ||
+        input.qty < 0
     ) {
         return validationError();
     }
@@ -325,6 +324,14 @@ export async function addCartItem(
 
         const nextQty = (existing?.qty ?? 0) + input.qty;
 
+        if (nextQty > MAX_CART_QTY) {
+            throw new AppError(
+                422,
+                "CART_QTY_LIMIT",
+                `Cart quantity cannot exceed ${MAX_CART_QTY}`,
+            );
+        }
+
         if (nextQty > variant.stock) {
             throw new AppError(422, "STOCK_INSUFFICIENT", "Not enough stock");
         }
@@ -387,6 +394,10 @@ export async function updateCartItem(
                 "CART_ITEM_NOT_FOUND",
                 "Cart item not found",
             );
+        }
+
+        if (input.qty > MAX_CART_QTY && input.qty >= item.qty) {
+            return validationError();
         }
 
         if (input.qty === 0) {
