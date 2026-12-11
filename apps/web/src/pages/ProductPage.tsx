@@ -22,7 +22,7 @@ export function ProductPage() {
         mutationFn: (variantId: number) =>
             api.post<CartResponse>("/cart/items", { variantId, qty: 1 }),
         onSuccess: async () => {
-            setMessage("Товар добавлен в корзину.");
+            setMessage("Item added to cart");
             await queryClient.invalidateQueries({ queryKey: ["cart"] });
         },
         onError: (error: Error) => setMessage(error.message),

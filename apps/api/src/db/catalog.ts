@@ -313,6 +313,7 @@ export async function getProductsDb(filters: ProductListFilters) {
     // SORT WHITELIST
 
     const sortSql = {
+        //to avoid sql injection, we use a whitelist of allowed sort values
         price_asc: "lv.price ASC, p.id DESC",
         price_desc: "lv.price DESC, p.id DESC",
         new: "p.created_at DESC, p.id DESC",
