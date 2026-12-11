@@ -1,8 +1,8 @@
 import type { QueryExecutor } from "./users";
 
 export interface CartItemRow {
-    id: number;
-    variant_id: number;
+    id: string | number;
+    variant_id: string | number;
     product_name: string;
     slug: string;
     sku: string;
