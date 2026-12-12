@@ -18,7 +18,7 @@ export function applyCors(req: IncomingMessage, res: ServerResponse): boolean {
 
         res.setHeader(
             "Access-Control-Allow-Methods",
-            "GET, POST, PATCH, DELETE, OPTIONS",
+            "GET, POST,PUT, PATCH, DELETE, OPTIONS", //added put bacausse we have put method in admin routes
         );
 
         res.setHeader(
