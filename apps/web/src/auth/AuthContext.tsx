@@ -101,6 +101,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } finally {
             setAccessToken(null);
             setUser(null);
+            queryClient.removeQueries({ queryKey: ["my-orders"] }); //because we are logging out, we need to remove the queries from the cache, so that when the user logs in again, they will get fresh data. if we dont remove the queries, the user will see the old data from the cache. so we need to remove the queries from the cache when the user logs out.
+            queryClient.removeQueries({ queryKey: ["my-order"] });
+            queryClient.removeQueries({ queryKey: ["admin-orders"] });
             await queryClient.invalidateQueries({ queryKey: ["cart"] }); //cleaning
         }
     }, [queryClient]);
