@@ -1,5 +1,5 @@
+import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -14,7 +14,10 @@ interface CreatedOrder {
 }
 
 export function CheckoutPage() {
-    const { isLoading: authLoading } = useAuth();
+    const { user, isLoading: authLoading } = useAuth();
+    const [deliveryMethod, setDeliveryMethod] = useState<
+        "pickup" | "courier" | "nova_poshta"
+    >("courier");
     const cart = useQuery({
         queryKey: ["cart"],
         queryFn: () => api.get<CartResponse>("/cart"),
@@ -35,7 +38,6 @@ export function CheckoutPage() {
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
-        const deliveryMethod = String(form.get("deliveryMethod"));
         checkout.mutate({
             contacts: {
                 name: String(form.get("name")),
@@ -43,13 +45,20 @@ export function CheckoutPage() {
                 phone: String(form.get("phone")),
             },
             deliveryMethod,
-            payload: {
-                city: String(form.get("city") || ""),
-                street: String(form.get("street") || ""),
-                building: String(form.get("building") || ""),
-                apartment: String(form.get("apartment") || ""),
-                novaPoshta: String(form.get("novaPoshta") || ""),
-            },
+            payload:
+                deliveryMethod === "courier"
+                    ? {
+                          city: String(form.get("city") || ""),
+                          street: String(form.get("street") || ""),
+                          building: String(form.get("building") || ""),
+                          apartment: String(form.get("apartment") || ""),
+                      }
+                    : deliveryMethod === "nova_poshta"
+                      ? {
+                            city: String(form.get("city") || ""),
+                            novaPoshta: String(form.get("novaPoshta") || ""),
+                        }
+                      : {},
             paymentMethod: "cod",
             comment: String(form.get("comment") || ""),
         });
@@ -81,12 +90,24 @@ export function CheckoutPage() {
             <form onSubmit={submit}>
                 <h2>Contact Information</h2>
                 <label>
-                    Name <input name="name" required maxLength={100} />
+                    Name
+                    <input
+                        name="name"
+                        required
+                        maxLength={100}
+                        defaultValue={user?.name ?? ""}
+                    />
                 </label>
                 <br />
                 <label>
                     Email{" "}
-                    <input name="email" type="email" required maxLength={254} />
+                    <input
+                        name="email"
+                        type="email"
+                        required
+                        maxLength={254}
+                        defaultValue={user?.email ?? ""}
+                    />
                 </label>
                 <br />
                 <label>
@@ -96,33 +117,59 @@ export function CheckoutPage() {
                 <h2>Shipping</h2>
                 <label>
                     Method{" "}
-                    <select name="deliveryMethod" defaultValue="courier">
+                    <select
+                        name="deliveryMethod"
+                        value={deliveryMethod}
+                        onChange={(event) => {
+                            const value = event.target.value;
+                            if (
+                                value === "pickup" ||
+                                value === "courier" ||
+                                value === "nova_poshta"
+                            ) {
+                                setDeliveryMethod(value);
+                            }
+                        }}
+                    >
                         <option value="pickup">Pickup</option>
                         <option value="courier">Courier</option>
                         <option value="nova_poshta">Nova Poshta</option>
                     </select>
                 </label>
                 <br />
-                <label>
-                    City <input name="city" />
-                </label>
-                <br />
-                <label>
-                    Street <input name="street" />
-                </label>
-                <br />
-                <label>
-                    Building <input name="building" />
-                </label>
-                <br />
-                <label>
-                    Apartment <input name="apartment" />
-                </label>
-                <br />
-                <label>
-                    Nova Poshta Branch <input name="novaPoshta" />
-                </label>
-                <br />
+                {deliveryMethod === "courier" && (
+                    <>
+                        <label>
+                            City <input name="city" required />
+                        </label>
+                        <br />
+                        <label>
+                            Street <input name="street" required />
+                        </label>
+                        <br />
+                        <label>
+                            Building <input name="building" />
+                        </label>
+                        <br />
+                        <label>
+                            Apartment <input name="apartment" />
+                        </label>
+                        <br />
+                    </>
+                )}
+                {deliveryMethod === "nova_poshta" && (
+                    <>
+                        <label>
+                            City <input name="city" required />
+                        </label>
+                        <br />
+                        <label>
+                            Nova Poshta Branch{" "}
+                            <input name="novaPoshta" required />
+                        </label>
+                        <br />
+                    </>
+                )}
                 <h2>Payment</h2>
                 <p>Cash on Delivery (COD)</p>
                 <label>
