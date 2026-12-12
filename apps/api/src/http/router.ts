@@ -9,6 +9,7 @@ import { authRoutes } from "./routes/auth";
 import { meRoutes } from "./routes/me";
 import { catalogRoutes } from "./routes/catalog";
 import { cartRoutes } from "./routes/cart";
+import { orderRoutes } from "./routes/orders";
 
 interface RouteEntry {
     method: string;
@@ -51,6 +52,7 @@ const routes: RouteEntry[] = [
     ...convertRoutes(meRoutes),
     ...convertRoutes(catalogRoutes),
     ...convertRoutes(cartRoutes),
+    ...convertRoutes(orderRoutes),
 ];
 
 function matchPath(
